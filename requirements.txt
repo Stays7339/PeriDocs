@@ -50,6 +50,9 @@ psycopg[binary,pool]==3.3.4
 # JSON Contract Enforcement
 jsonschema==4.23.0
 
+# SQLite
+aiosqlite==0.22.1
+
 # Human Moderator Credentialing
 argon2-cffi>=25.1.0
 pyotp>=2.9.0

@@ -109,28 +109,19 @@ elif DATABASE_MODE == "LOCAL":
 #                              LOCAL OR OFFLINE MODE 
 # ============================================================================
 else:    
-    @contextlib.asynccontextmanager
-    async def database_lifespan(app: FastAPI):
-        print("\n====================================================================")
-        print(" [WARNING] APPLICATION INITIALIZING IN LOCAL OFFLINE MOCK MODE      ")
-        print("====================================================================\n")
-        yield
-        print("[SHUTDOWN] Local mock database lifecycle concluded.")
+    import aiosqlite
+
+    # Establish an explicit file path for Ember's local offline sandbox
+    SQLITE_PATH = os.path.join(DATA_DIR, "dev_sandbox.db")
 
     async def get_db() -> AsyncGenerator[any, None]:
         """
-        Yields a dynamic adapter object so Ember's local route endpoints
-        can safely call 'await db.execute()' without throwing Python exceptions.
+        Yields an active SQLite cursor that uses identical async syntax 
+        as the production Psycopg driver, enabling real data persistence locally.
         """
-        class LocalMockConnection:
-            async def execute(self, query: str, params: tuple = None):
-                print(f"[LOCAL MOCK SQL] Executing statement context: {query}")
+        async with aiosqlite.connect(SQLITE_PATH) as conn:
+            # Match Postgres dictionary-style row fetching behavior
+            conn.row_factory = aiosqlite.Row
+            async with conn.cursor() as cur:
+                yield cur
                 
-                class MockCursor:
-                    async def fetchone(self):
-                        # Gracefully returns a dummy row to satisfy health/release checks
-                        return {"release_id": "LOCAL_OFFLINE_MOCK_SANDBOX", "schema_version": "v0"}
-                    async def fetchall(self):
-                        return []
-                return MockCursor()
-        yield LocalMockConnection()
